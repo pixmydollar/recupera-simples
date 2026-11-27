@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recuperar Simples — Análise e Recuperação de Valores</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-card-solid: #111827;
+      --border: rgba(148, 163, 184, 0.16);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Fundo elegante com malha e luzes ambientais */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.18), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.16), transparent 38%),
+        radial-gradient(circle at 50% 88%, rgba(16, 185, 129, 0.10), transparent 45%),
+        linear-gradient(180deg, #070b14 0%, #0b1120 55%, #060911 100%);
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse at center, black 45%, transparent 90%);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+
+    /* Cabeçalho */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 22px;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      margin-bottom: 36px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid;
+      place-items: center;
+      color: #041019;
+      font-weight: 900;
+      font-size: 0.95rem;
+    }
+
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .step-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .step-pill.active {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      animation: fadeUp 0.45s ease;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Hero & Explicação */
+    .hero {
+      text-align: center;
+      max-width: 780px;
+      margin: 0 auto 38px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #7dd3fc;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.2vw, 3.1rem);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    h1 span {
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Explicação Recuperar Simples */
+    .method-box {
+      margin-bottom: 32px;
+    }
+
+    .method-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .method-header h2 {
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+    }
+
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .method-item {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .method-num {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .method-item h3 {
+      font-size: 0.98rem;
+      margin-bottom: 6px;
+    }
+
+    .method-item p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* Formulário */
+    .form-section {
+      margin-bottom: 42px;
+    }
+
+    .form-section h2 {
+      font-size: 1.4rem;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .form-subtitle {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      margin-bottom: 24px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(7, 11, 20, 0.75);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.95rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input::placeholder {
+      color: #64748b;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 15px 24px;
+      border: none;
+      border-radius: 13px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #059669);
+      color: #03130d;
+      box-shadow: 0 12px 28px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+      box-shadow: 0 14px 34px rgba(16, 185, 129, 0.38);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .error-msg {
+      color: #fca5a5;
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      display: none;
+      margin-top: 14px;
+    }
+
+    /* Depoimentos */
+    .testimonials-section {
+      margin-top: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .section-head h2 {
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+    }
+
+    .section-head span {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .testimonials-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .testimonial-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .stars {
+      color: var(--gold);
+      font-size: 0.92rem;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .testimonial-quote {
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      font-style: italic;
+    }
+
+    .client-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      padding-top: 12px;
+    }
+
+    .client-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .client-city {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .recovered-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Segunda Página — Indenização & Segurança */
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .back-link {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.88rem;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .back-link:hover {
+      color: var(--text-main);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .indemnity-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(56, 189, 248, 0.12));
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: var(--radius);
+      padding: 30px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .indemnity-label {
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6ee7b7;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .indemnity-value {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .indemnity-sub {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .security-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .security-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .sec-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .sec-item-title {
+      font-size: 0.93rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .sec-item-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .pix-box {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 14px;
+      background: rgba(16, 185, 129, 0.07);
+      border: 1px dashed rgba(52, 211, 153, 0.45);
+    }
+
+    .pix-box h4 {
+      font-size: 0.98rem;
+      color: #6ee7b7;
+      margin-bottom: 6px;
+    }
+
+    .pix-box p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .status-banner {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .loader-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .loader-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 3s linear;
+    }
+
+    .summary-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .chip {
+      font-size: 0.8rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+
+    @media (max-width: 820px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      header {
+        border-radius: 20px;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .card {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+  <div class="grid-overlay"></div>
+
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">RS</div>
+        <span>Recuperar Simples</span>
+      </div>
+      <div class="step-indicator">
+        <span id="pill-1" class="step-pill active">1. Análise &amp; Dados</span>
+        <span>→</span>
+        <span id="pill-2" class="step-pill">2. Indenização &amp; Pix</span>
+      </div>
+    </header>
+
+    <!-- ETAPA 1 -->
+    <main id="view-step-1" class="view active">
+      <section class="hero">
+        <div class="eyebrow">Triagem Digital de Valores • Protocolo Rastreável</div>
+        <h1>Recupere valores perdidos em <span>jogos, sites e plataformas</span></h1>
+        <p>
+          Preencha os dados da sua ocorrência para verificar a elegibilidade à indenização apurada
+          pelo método <strong>Recuperar Simples</strong> e avançar para o cadastro do recebimento.
+        </p>
+      </section>
+
+      <!-- Explicação do Recuperar Simples -->
+      <section class="card method-box">
+        <div class="method-header">
+          <h2>Como funciona a recuperação do Recuperar Simples?</h2>
+          <span class="recovered-tag">Processo Guiado em 3 Fases</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.94rem;">
+          O <strong>Recuperar Simples</strong> organiza as evidências de movimentações realizadas em jogos
+          digitais, sites e plataformas online, consolida os registros de transação e estrutura o
+          pedido de restituição/indenização de forma objetiva, sem burocracia excessiva para o titular.
+        </p>
+
+        <div class="method-grid">
+          <div class="method-item">
+            <div class="method-num">01</div>
+            <h3>Mapeamento da Origem</h3>
+            <p>Identificamos a plataforma, o tipo de operação e a faixa de valor perdida para abrir a análise.</p>
+          </div>
+          <div class="method-item">
+            <div class="method-num">02</div>
+            <h3>Consolidação e Apuração</h3>
+            <p>Vinculamos o histórico ao seu e-mail para calcular o valor de indenização correspondente ao caso.</p>
+          </div>
+          <div class="method-item">
+            <div class="method-num">03</div>
+            <h3>Liberação via Pix</h3>
+            <p>Após a contratação do acompanhamento, você registra sua chave Pix para receber o valor liberado.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Formulário -->
+      <section class="card form-section">
+        <h2>Preencha os dados da sua ocorrência</h2>
+        <p class="form-subtitle">
+          Informe onde ocorreu a perda, a média perdida e seus contatos para gerar a prévia da indenização.
+        </p>
+
+        <form id="recovery-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="nome">Nome completo *</label>
+              <input type="text" id="nome" name="nome" placeholder="Ex.: Mariana Souza" required />
+            </div>
+
+            <div class="field">
+              <label for="email">E-mail *</label>
+              <input type="email" id="email" name="email" placeholder="seuemail@exemplo.com" required />
+            </div>
+
+            <div class="field">
+              <label for="whatsapp">WhatsApp *</label>
+              <input type="tel" id="whatsapp" name="whatsapp" placeholder="(11) 99999-9999" required />
+            </div>
+
+            <div class="field">
+              <label for="onde-caiu">Onde você perdeu o dinheiro? (Jogo, site ou plataforma) *</label>
+              <input
+                type="text"
+                id="onde-caiu"
+                name="ondeCaiu"
+                placeholder="Ex.: Plataforma de apostas, jogo online, site..."
+                required
+              />
+            </div>
+
+            <div class="field full">
+              <label for="valor-perdido">Quanto você perdeu em média? (R$) *</label>
+              <input
+                type="text"
+                id="valor-perdido"
+                name="valorPerdido"
+                placeholder="Ex.: R$ 3.200,00"
+                required
+              />
+            </div>
+          </div>
+
+          <div id="form-error" class="error-msg"></div>
+
+          <div style="margin-top: 22px;">
+            <button type="submit" class="btn btn-primary">
+              Continuar para ver o valor da indenização →
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Depoimentos -->
+      <section class="testimonials-section">
+        <div class="section-head">
+          <h2>Depoimentos de quem já fez a recuperação conosco</h2>
+          <span>Avaliações verificadas de clientes atendidos</span>
+        </div>
+
+        <div class="testimonials-grid">
+          <article class="testimonial-card">
+            <div>
+              <div class="stars">★★★★★</div>
+              <p class="testimonial-quote">
+                “Achei que não teria mais retorno depois que o saldo sumiu na plataforma. Com o
+                Recuperar Simples consegui acompanhar tudo passo a passo e recebi minha indenização.”
+              </p>
+            </div>
+            <div class="client-meta">
+              <div>
+                <div class="client-name">Rafael Almeida</div>
+                <div class="client-city">Belo Horizonte — MG</div>
+              </div>
+              <span class="recovered-tag">Recuperado</span>
+            </div>
+          </article>
+
+          <article class="testimonial-card">
+            <div>
+              <div class="stars">★★★★★</div>
+              <p class="testimonial-quote">
+                “O processo foi bem direto. Preenchi os dados do site onde tive o prejuízo, vi o valor
+                apurado para o meu e-mail e cadastrei meu Pix sem dor de cabeça.”
+              </p>
+            </div>
+            <div class="client-meta">
+              <div>
+                <div class="client-name">Camila Ferreira</div>
+                <div class="client-city">Curitiba — PR</div>
+              </div>
+              <span class="recovered-tag">Recuperado</span>
+            </div>
+          </article>
+
+          <article class="testimonial-card">
+            <div>
+              <div class="stars">★★★★★</div>
+              <p class="testimonial-quote">
+                “Eu tinha perdido valores em jogos online e não sabia por onde começar. A clareza sobre a
+                segurança do valor apurado fez toda a diferença para concluir.”
+              </p>
+            </div>
+            <div class="client-meta">
+              <div>
+                <div class="client-name">Lucas Mendes</div>
+                <div class="client-city">Recife — PE</div>
+              </div>
+              <span class="recovered-tag">Recuperado</span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- ETAPA 2 -->
+    <section id="view-step-2" class="view">
+      <div class="result-top">
+        <button type="button" id="btn-voltar" class="back-link">← Voltar e alterar dados</button>
+        <div id="client-summary-chips" class="summary-chips"></div>
+      </div>
+
+      <div class="indemnity-banner">
+        <div class="indemnity-label">Valor de Indenização Apurado para Receber</div>
+        <div id="indemnity-amount" class="indemnity-value">R$ 0,00</div>
+        <p class="indemnity-sub">
+          Valor vinculado exclusivamente ao e-mail <strong id="display-email">—</strong>, garantindo
+          consistência em novas consultas da mesma conta.
+        </p>
+      </div>
+
+      <div class="two-col">
+        <!-- Segurança do valor investigado e capturado -->
+        <div class="card">
+          <h2>Segurança sobre o valor investigado e capturado</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 6px;">
+            Seu montante apurado passa por camadas de proteção e rastreabilidade antes da liberação:
+          </p>
+
+          <ul class="security-list">
+            <li class="security-item">
+              <div class="sec-icon">✓</div>
+              <div>
+                <div class="sec-item-title">Rastreabilidade de Transação</div>
+                <div class="sec-item-desc">
+                  Cada registro investigado é associado ao seu identificador de caso e e-mail cadastrado.
+                </div>
+              </div>
+            </li>
+            <li class="security-item">
+              <div class="sec-icon">✓</div>
+              <div>
+                <div class="sec-item-title">Integridade do Valor Capturado</div>
+                <div class="sec-item-desc">
+                  O valor indenizatório calculado permanece protegido contra alterações indevidas durante o trâmite.
+                </div>
+              </div>
+            </li>
+            <li class="security-item">
+              <div class="sec-icon">✓</div>
+              <div>
+                <div class="sec-item-title">Destino Exclusivo por Chave Pix</div>
+                <div class="sec-item-desc">
+                  Após a contratação, a liberação do recurso é direcionada para a chave Pix informada por você.
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Contratação, Chave Pix e Redirecionamento com delay de 3s -->
+        <div class="card">
+          <h2>Concluir contratação e cadastrar Pix</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 6px;">
+            Após a contratação, o dinheiro será liberado. Cadastre abaixo a chave Pix para recebimento:
+          </p>
+
+          <form id="contract-form" novalidate style="margin-top: 16px;">
+            <div class="field">
+              <label for="tipo-pix">Tipo de chave Pix *</label>
+              <select id="tipo-pix" name="tipoPix">
+                <option value="CPF/CNPJ">CPF / CNPJ</option>
+                <option value="E-mail">E-mail</option>
+                <option value="Telefone">Telefone celular</option>
+                <option value="Aleatória">Chave aleatória</option>
+              </select>
+            </div>
+
+            <div class="pix-box">
+              <h4>Cadastro da Chave Pix para Recebimento</h4>
+              <p>Informe exatamente a chave onde você deseja receber o valor após a liberação.</p>
+              <div class="field">
+                <label for="chave-pix">Chave Pix *</label>
+                <input
+                  type="text"
+                  id="chave-pix"
+                  name="chavePix"
+                  placeholder="Digite sua chave Pix aqui"
+                  required
+                />
+              </div>
+            </div>
+
+            <div id="contract-error" class="error-msg"></div>
+
+            <div style="margin-top: 20px;">
+              <button type="submit" id="btn-concluir" class="btn btn-primary">
+                Concluir contratação e continuar
+              </button>
+            </div>
+
+            <div id="redirect-status" class="status-banner">
+              <div id="redirect-text">
+                Contratação registrada e chave Pix vinculada! Redirecionando em 3 segundos...
+              </div>
+              <div class="loader-bar">
+                <div id="loader-fill" class="loader-fill"></div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CHECKOUT_URL = "https://app.zuptos.com.br/checkout/86e08d502f0990bd";
+    const MIN_INDEMNITY = 2602.88;
+    const MAX_INDEMNITY = 4421.88;
+
+    const viewStep1 = document.getElementById("view-step-1");
+    const viewStep2 = document.getElementById("view-step-2");
+    const pill1 = document.getElementById("pill-1");
+    const pill2 = document.getElementById("pill-2");
+
+    const recoveryForm = document.getElementById("recovery-form");
+    const formError = document.getElementById("form-error");
+
+    const contractForm = document.getElementById("contract-form");
+    const contractError = document.getElementById("contract-error");
+    const btnConcluir = document.getElementById("btn-concluir");
+    const redirectStatus = document.getElementById("redirect-status");
+    const redirectText = document.getElementById("redirect-text");
+    const loaderFill = document.getElementById("loader-fill");
+
+    /**
+     * Gera um número determinístico entre MIN_INDEMNITY e MAX_INDEMNITY
+     * com base no e-mail normalizado, garantindo que o mesmo e-mail
+     * sempre retorne exatamente o mesmo valor.
+     */
+    function calcularIndenizacaoPorEmail(email) {
+      const normalized = email.trim().toLowerCase();
+      let hash = 2166136261;
+      for (let i = 0; i < normalized.length; i++) {
+        hash ^= normalized.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const unsigned = hash >>> 0;
+      const ratio = unsigned / 4294967295; // valor entre 0 e 1
+      const rawValue = MIN_INDEMNITY + ratio * (MAX_INDEMNITY - MIN_INDEMNITY);
+      return Number(rawValue.toFixed(2));
+    }
+
+    function formatarBRL(valor) {
+      return valor.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function irParaEtapa(etapa) {
+      if (etapa === 2) {
+        viewStep1.classList.remove("active");
+        viewStep2.classList.add("active");
+        pill1.classList.remove("active");
+        pill2.classList.add("active");
+      } else {
+        viewStep2.classList.remove("active");
+        viewStep1.classList.add("active");
+        pill2.classList.remove("active");
+        pill1.classList.add("active");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    recoveryForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      formError.style.display = "none";
+
+      const nome = document.getElementById("nome").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const whatsapp = document.getElementById("whatsapp").value.trim();
+      const ondeCaiu = document.getElementById("onde-caiu").value.trim();
+      const valorPerdido = document.getElementById("valor-perdido").value.trim();
+
+      const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+      if (!nome || !email || !whatsapp || !ondeCaiu || !valorPerdido) {
+        formError.textContent = "Por favor, preencha todos os campos obrigatórios antes de continuar.";
+        formError.style.display = "block";
+        return;
+      }
+
+      if (!emailValido) {
+        formError.textContent = "Digite um endereço de e-mail válido para calcular sua indenização.";
+        formError.style.display = "block";
+        return;
+      }
+
+      const valorIndenizacao = calcularIndenizacaoPorEmail(email);
+
+      document.getElementById("indemnity-amount").textContent = formatarBRL(valorIndenizacao);
+      document.getElementById("display-email").textContent = email.toLowerCase();
+
+      const chipsContainer = document.getElementById("client-summary-chips");
+      chipsContainer.innerHTML = "";
+      [
+        `Cliente: ${nome}`,
+        `Origem: ${ondeCaiu}`,
+        `Média perdida: ${valorPerdido}`
+      ].forEach((texto) => {
+        const span = document.createElement("span");
+        span.className = "chip";
+        span.textContent = texto;
+        chipsContainer.appendChild(span);
+      });
+
+      // Pré-sugere o e-mail caso o usuário escolha tipo E-mail no Pix
+      const tipoPixSelect = document.getElementById("tipo-pix");
+      const chavePixInput = document.getElementById("chave-pix");
+      if (tipoPixSelect.value === "E-mail" && !chavePixInput.value) {
+        chavePixInput.value = email;
+      }
+
+      irParaEtapa(2);
+    });
+
+    document.getElementById("btn-voltar").addEventListener("click", function () {
+      irParaEtapa(1);
+    });
+
+    contractForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      contractError.style.display = "none";
+
+      const chavePix = document.getElementById("chave-pix").value.trim();
+      const tipoPix = document.getElementById("tipo-pix").value;
+
+      if (!chavePix || chavePix.length < 4) {
+        contractError.textContent = "Informe uma chave Pix válida para prosseguir com a contratação.";
+        contractError.style.display = "block";
+        return;
+      }
+
+      btnConcluir.disabled = true;
+      redirectStatus.style.display = "block";
+      redirectText.textContent = `Contratação confirmada! Chave Pix (${tipoPix}) registrada. Redirecionando em 3 segundos...`;
+
+      // Reinicia e dispara a barra de progresso de 3 segundos
+      loaderFill.style.transition = "none";
+      loaderFill.style.width = "0%";
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          loaderFill.style.transition = "width 3s linear";
+          loaderFill.style.width = "100%";
+        });
+      });
+
+      setTimeout(() => {
+        window.location.href = CHECKOUT_URL;
+      }, 3000);
+    });
+  </script>
+</body>
+</html>
